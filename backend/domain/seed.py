@@ -1,5 +1,7 @@
 """Two mock excavations with different original seals and graphics."""
 GROUPS=(("wedge",7,.26,3.0,4),("ring",13,.84,6.3,1),("meander",22,.49,10.0,6))
+# 展陈价值基准：环形类与本馆 STAMP-N7 专题最贴合，整体估值略高
+VALUE_BASE={"wedge":78.0,"ring":92.0,"meander":85.0}
 
 
 def seed(conn):
@@ -18,9 +20,11 @@ def seed(conn):
         )
     for group,strokes,roundness,spacing,forks in GROUPS:
         for i in range(8):
+            # 同类内按序拉开展陈价值，保证借单价值排序确定且可核
+            value=round(VALUE_BASE[group]+(i-3.5)*2.0+(i % 3)*0.8,2)
             conn.execute(
-                "INSERT INTO known_mark_descriptors(ref,site,mark_group,strokes,roundness,spacing_mm,forks) "
-                "VALUES (%s,'SITE-N12',%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                "INSERT INTO known_mark_descriptors(ref,site,mark_group,strokes,roundness,spacing_mm,forks,exhibition_value) "
+                "VALUES (%s,'SITE-N12',%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
                 (f"REG-{group.upper()}-{i+1}",group,strokes+(i%3-1),roundness+(i%5-2)*.017,
-                 spacing+(i*3%7-3)*.11,max(0,forks+(i*5%4-1))),
+                 spacing+(i*3%7-3)*.11,max(0,forks+(i*5%4-1)),value),
             )

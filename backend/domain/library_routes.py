@@ -16,4 +16,6 @@ def add(data: mark_library.KnownGlyph,_user=Depends(allow("admin"))):
 @router.get("/{site}")
 def tray(site: excavation_registry.Code,_user=Depends(allow())):
     with transaction() as conn:
-        return {"records":mark_library.samples(conn,site)}
+        records=mark_library.samples(conn,site)
+        # 同时给出 value 别名，便于借单圈选界面按展陈价值读取
+        return {"records": [{**r, "value": r["exhibition_value"]} for r in records]}

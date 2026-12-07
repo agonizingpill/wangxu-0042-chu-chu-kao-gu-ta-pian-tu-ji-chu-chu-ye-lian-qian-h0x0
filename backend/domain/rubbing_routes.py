@@ -17,7 +17,11 @@ def submit(data: rubbing_catalog.RubbingInput,_user=Depends(allow("operator","ad
 def read(code: reg.Code,_user=Depends(allow())):
     with transaction() as conn:
         row=rubbing_catalog.fetch(conn,code)
-        return {"rubbing":row,"graphic_evidence":projection_service.lookup(conn,code)}
+        hold=conn.execute(
+            "SELECT * FROM signing_holds WHERE dossier=%s AND lifted_at IS NULL",(code,),
+        ).fetchone()
+        return {"rubbing":row,"graphic_evidence":projection_service.lookup(conn,code),
+                "signing_hold":hold}
 
 
 @router.post("/{code}/handover")

@@ -15,6 +15,17 @@ class ReceiverSign(SenderSign):
 def requirements(conn,row):
     if row["state"]!="review":
         raise DomainError(409,"Graphic evidence must be ready and the provenance page unsealed")
+    hold=conn.execute(
+        "SELECT reason,loan_code FROM signing_holds WHERE dossier=%s AND lifted_at IS NULL",
+        (row["code"],),
+    ).fetchone()
+    if hold is not None:
+        trigger=f"（触发借单 {hold['loan_code']}）" if hold["loan_code"] else ""
+        raise DomainError(
+            409,
+            "该拓片在巡展借图记后经留馆图记重判未过原门槛，联签暂停"
+            f"{trigger}：{hold['reason']}；归还后按当时在馆图记重判通过方可恢复",
+        )
     if row["transfer_ref"] is None:
         raise DomainError(409,"A findspot custody handover is required before desk signatures")
     transfer=custody_book.verify(conn,row,row["transfer_ref"])
